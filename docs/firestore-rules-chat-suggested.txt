@@ -1,0 +1,96 @@
+==========================================================================
+ PLAYON Chat (playon-chat) — Firestore 보안 규칙 「제안」 (아직 배포 안 함)
+ 프로젝트: playon-academy
+==========================================================================
+
+지금 playon-academy 의 firestore.rules 는 catch-all 로
+  · 읽기: 누구나 공개
+  · 쓰기: Firebase 세션(로그인)만 있으면 누구나
+을 허용한다. playon-chat 은 이 규칙을 바꾸지 않고 그대로 쓰므로
+관리자(공지 작성·고정·삭제) 구분은 현재 클라이언트 UI 에서만 강제된다.
+
+서버에서도 강제하려면 아래를 playon-academy/firestore.rules 에 반영해
+Firebase CLI(`firebase deploy --only firestore:rules`)로 배포해야 한다.
+
+  ⚠️ 중요: Firestore 는 여러 match 중 하나라도 allow 면 허용한다.
+     기존 catch-all 에서 chat_rooms · chat_messages 를 반드시 제외해야 한다.
+
+  match /{collection}/{docId} {
+    allow read: if true
+      && collection != 'hq_payment_test_orders'
+      && collection != 'hq_payment_test_logs'
+      && collection != 'KoreanApplication'
+      && collection != 'chat_rooms'        // ← 추가
+      && collection != 'chat_messages';    // ← 추가
+    allow write: if signedIn()
+      && collection != 'hq_payment_test_orders'
+      && collection != 'hq_payment_test_logs'
+      && collection != 'KoreanApplication'
+      && collection != 'chat_rooms'        // ← 추가
+      && collection != 'chat_messages';    // ← 추가
+  }
+
+  // ---- 아래를 규칙 파일에 추가 ----
+
+  function isChatAdmin() {
+    return signedIn()
+      && request.auth.token.email is string
+      && request.auth.token.email.lower() in [
+        'henry88587113@gmail.com',
+        'henry7113@gmail.com',
+        'hun5454@naver.com'
+      ];
+  }
+
+  // 방 메타데이터 (notice | chat | korean | contest)
+  match /chat_rooms/{docId} {
+    allow read: if true;
+    allow write: if isChatAdmin();
+  }
+
+  // 채팅 메시지
+  match /chat_messages/{docId} {
+    // 공지 비로그인 열람을 위해 읽기는 공개
+    allow read: if true;
+
+    // 작성: 로그인 + 본인 uid + 1~1000자
+    //  · notice 방은 관리자만
+    //  · kind 'ai' 는 하나쌤 봇(uid 'ai-hana')만
+    //  · kind 'reminder' 는 관리자만
+    allow create: if signedIn()
+      && request.resource.data.uid == request.auth.uid
+      && request.resource.data.text is string
+      && request.resource.data.text.size() > 0
+      && request.resource.data.text.size() <= 1000
+      && request.resource.data.roomId in ['notice', 'chat', 'korean', 'contest']
+      && request.resource.data.kind in ['user', 'ai', 'reminder']
+      && (
+        request.resource.data.kind == 'ai'
+          ? (request.resource.data.uid == 'ai-hana'
+             && request.resource.data.text.size() <= 1600
+             && request.resource.data.pinned == false)
+          : (
+            (request.resource.data.roomId != 'notice' || isChatAdmin())
+            && (request.resource.data.kind != 'reminder' || isChatAdmin())
+            && request.resource.data.pinned == false
+          )
+      );
+
+    // 수정: 관리자만 (고정/해제 등)
+    allow update: if isChatAdmin();
+
+    // 삭제: 관리자 또는 본인 메시지
+    allow delete: if isChatAdmin()
+      || (signedIn() && resource.data.uid == request.auth.uid);
+  }
+
+  // 참고: kind 'ai' 를 학생이 위조하지 못하게 하려면 서버(Cloud Function)에서
+  //   AI 메시지를 쓰거나, 별도 컬렉션 chat_ai_messages 로 분리하는 방법이 있다.
+  //   현재 playon-chat 클라이언트는 학생이 보낸 @AI 메시지의 응답만 uid 'ai-hana' 로 쓴다.
+
+==========================================================================
+ 배포 후 확인
+  · 비로그인: chat_messages 읽기 200 / 쓰기 403
+  · 일반 로그인 학생: chat_messages(chat) 쓰기 200 / chat_messages(notice) 쓰기 403
+  · 관리자 이메일: notice 쓰기 200 · update(고정) 200 · 타인 메시지 delete 200
+==========================================================================
