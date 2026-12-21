@@ -558,3 +558,15 @@ textarea.rem-input { height: auto; min-height: 84px; padding: 10px 12px; resize:
 /* 고정 메시지로 이동했을 때 잠깐 강조 */
 .msg.flash .msg-bubble { animation: msgflash 1.4s ease-out; }
 @keyframes msgflash { 0% { box-shadow: 0 0 0 4px rgba(255, 200, 80, .55); } 100% { box-shadow: 0 0 0 0 rgba(255, 200, 80, 0); } }
+
+/* 아주 좁은 폰(≤600px): 상단 바에 이름·역할 배지를 접어 가로 넘침 방지 */
+@media (max-width: 600px) {
+  .topbar { gap: 6px; }
+  .brand-name { font-size: 15.5px; }
+  .brand-logo { width: 34px; height: 34px; font-size: 18px; }
+  .user-chip-name { display: none; }
+  .user-chip .badge { display: none; }
+  .user-chip { max-width: none; padding: 2px; }
+  .lang-wrap { height: 34px; padding: 0 2px 0 8px; }
+  .lang-select { max-width: 96px; font-size: 12px; }
+}

@@ -259,7 +259,7 @@ function renderPinBanner() {
   zone.innerHTML = list.map((m) => (
     `<div class="pin-card" role="button" tabindex="0" data-act="jump-msg" data-id="${esc(m.id)}">` +
     `<span class="pin-ico" aria-hidden="true">📌</span><div class="pin-body">` +
-    `<span class="pin-label">${esc(m.kind === 'ai' ? t('ai.name') : (m.authorName || ''))} · ${esc(t('chat.pinnedBanner'))}</span>` +
+    `<span class="pin-label"><span data-content="1">${esc(m.kind === 'ai' ? t('ai.name') : (m.authorName || ''))}</span> · ${esc(t('chat.pinnedBanner'))}</span>` +
     `<span class="pin-text">${esc(m.text || '')}</span></div></div>`
   )).join('');
 }
