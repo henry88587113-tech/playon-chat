@@ -27,6 +27,7 @@
   - `henry7113@gmail.com`
   - `hun5454@naver.com`
 - 관리자: 공지 작성 · 📌 상단 고정/해제 · 🗑 삭제 · `🏃 숙제 리마인드 보내기`
+- **닉네임 변경**: 로그인한 누구나(이메일·Google 모두) 사이드바 프로필 카드의 `✏️ 닉네임 변경` 또는 상단 사용자 칩 → 변경 시 `localStorage`(기기별) 저장 + Firebase Auth `updateProfile({ displayName })` 동기화 + 화면 즉시 반영. 표시 우선순위는 저장된 닉네임 > Firebase 표시 이름 > 이메일 앞부분.
 
 ## `@AI` 하나쌤 (24시간 · ₩0)
 
@@ -95,7 +96,7 @@ playon-chat/
   index.html
   css/styles.css
   js/app.js              // 상태·렌더·이벤트·Firestore·인증·리마인드
-  js/i18n.js             // 7개국어 139키 · 방/링크 정의
+  js/i18n.js             // 7개국어 146키 · 방/링크 정의
   js/ai.js               // /api/tutor 래퍼(@AI·번역) · 언어 감지
   js/firebase-config.js  // playon-academy 공개 설정 · ADMIN_EMAILS
   manifest.webmanifest · sw.js · icons/
