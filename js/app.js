@@ -173,8 +173,8 @@ function renderAuthArea() {
     ? `<span class="badge badge-admin">${esc(t('role.admin'))}</span>`
     : `<span class="badge badge-me">${esc(t('role.student'))}</span>`;
   box.innerHTML =
-    `<span class="user-chip">${avatarHtml(state.user, 'avatar-sm')}` +
-    `<span class="user-chip-name">${esc(state.nickname)}</span>${roleBadge}</span>` +
+    `<button type="button" class="user-chip" data-act="open-nickname" title="${esc(t('profile.editNickname'))}" aria-label="${esc(t('profile.editNickname'))} — ${esc(state.nickname)}">${avatarHtml(state.user, 'avatar-sm')}` +
+    `<span class="user-chip-name">${esc(state.nickname)}</span>${roleBadge}</button>` +
     `<button type="button" class="logout-btn" data-act="logout" title="${esc(t('auth.logout'))}" aria-label="${esc(t('auth.logout'))}">↪</button>`;
 }
 
@@ -196,7 +196,8 @@ function renderSidebarProfile() {
     `<div class="profile-user">${avatarHtml(state.user, 'avatar-lg')}` +
     `<div class="profile-user-info"><div class="profile-name"><span class="profile-nick">${esc(state.nickname)}</span>${roleBadge}</div>` +
     `<div class="profile-email">${esc(state.user.email || '')}</div></div>` +
-    `<button type="button" class="logout-btn" data-act="logout" title="${esc(t('auth.logout'))}" aria-label="${esc(t('auth.logout'))}">↪</button></div>`;
+    `<button type="button" class="logout-btn" data-act="logout" title="${esc(t('auth.logout'))}" aria-label="${esc(t('auth.logout'))}">↪</button></div>` +
+    `<button type="button" class="btn btn-soft btn-sm btn-block profile-edit-nick" data-act="open-nickname">✏️ ${esc(t('profile.editNickname'))}</button>`;
 }
 
 /* ───────────────────────── 렌더: 방 목록 ───────────────────────── */
@@ -600,6 +601,69 @@ function closeModal() {
   renderModal();
 }
 
+/* ───────────────────────── 닉네임 변경 (이메일·Google 모두) ───────────────────────── */
+function openNickname() {
+  if (!state.user) return;
+  state.modal = { type: 'nickname', value: state.nickname || '', error: '', busy: false };
+  renderModal();
+  setTimeout(() => {
+    const inp = document.querySelector('#nickname-form input');
+    if (inp) {
+      inp.focus();
+      try { inp.select(); } catch (e) { /* noop */ }
+    }
+  }, 30);
+}
+
+function nicknameModalHtml() {
+  const t = state.t;
+  const m = state.modal;
+  const busy = !!m.busy;
+  const errBlock = m.error ? `<div class="form-err" role="alert">${esc(m.error)}</div>` : '';
+  return `<div class="modal-overlay">` +
+    `<div class="modal nickname-modal" role="dialog" aria-modal="true" aria-label="${esc(t('nickname.title'))}">` +
+    `<button type="button" class="modal-x" data-act="close-modal" aria-label="${esc(t('misc.close'))}">✕</button>` +
+    `<h2>${esc(t('nickname.title'))}</h2>` +
+    `<p class="modal-sub">${esc(t('nickname.subtitle'))}</p>` +
+    `<form id="nickname-form" novalidate>` +
+    `<div class="field"><label for="nickname-input">${esc(t('auth.nickname'))}</label>` +
+    `<input id="nickname-input" name="nickname" type="text" autocomplete="nickname" maxlength="30" placeholder="${esc(t('auth.nicknamePh'))}" value="${esc(m.value || '')}" required></div>` +
+    errBlock +
+    `<div class="modal-actions">` +
+    `<button type="button" class="btn btn-soft" data-act="close-modal">${esc(t('misc.cancel'))}</button>` +
+    `<button type="submit" class="btn btn-primary"${busy ? ' disabled' : ''}>${esc(t('nickname.save'))}</button>` +
+    `</div></form>` +
+    `<p class="modal-foot-note">${esc(t('nickname.footNote'))}</p>` +
+    `</div></div>`;
+}
+
+async function submitNicknameForm(form) {
+  if (!state.modal || state.modal.type !== 'nickname' || !state.user) return;
+  const t = state.t;
+  const raw = String((form.elements.nickname && form.elements.nickname.value) || '').trim().replace(/\s+/g, ' ');
+  state.modal.value = raw;
+  state.modal.error = '';
+  if (!raw) { state.modal.error = t('nickname.errEmpty'); renderModal(); return; }
+  const nick = String(Array.from(raw).slice(0, 30).join(''));
+  state.modal.busy = true;
+  renderModal();
+  // 1) 이 기기 저장 → 다음 로그인·새로고침에도 유지
+  try { localStorage.setItem(LS_NICK_PREFIX + state.user.uid, nick); } catch (e) { /* noop */ }
+  // 2) 화면 즉시 반영
+  state.nickname = nick;
+  state.user = { ...state.user, displayName: nick };
+  // 3) Firebase Auth 프로필 이름 동기화 (이메일·Google 로그인 모두 가능)
+  try {
+    const cur = auth && auth.currentUser;
+    if (cur) await updateProfile(cur, { displayName: nick });
+  } catch (e) {
+    console.warn('[playon-chat] updateProfile failed', e);
+  }
+  closeModal();
+  renderAll();
+  toast(t('nickname.saved', { name: nick }));
+}
+
 async function doGoogle() {
   if (!auth) return;
   const provider = new GoogleAuthProvider();
@@ -607,7 +671,8 @@ async function doGoogle() {
   try {
     const cred = await signInWithPopup(auth, provider);
     closeModal();
-    const nm = (cred && cred.user && (cred.user.displayName || (cred.user.email || '').split('@')[0])) || '';
+    const sn = cred && cred.user ? getSavedNick(cred.user.uid) : '';
+    const nm = sn || (cred && cred.user && (cred.user.displayName || (cred.user.email || '').split('@')[0])) || '';
     toast(state.t('toast.loginOk', { name: nm }));
   } catch (e) {
     const code = String((e && e.code) || '');
@@ -661,7 +726,9 @@ async function submitAuthForm(form) {
       try { await updateProfile(cred.user, { displayName: display }); } catch (e) { /* noop */ }
       try { localStorage.setItem(LS_NICK_PREFIX + cred.user.uid, display); } catch (e) { /* noop */ }
       state.nickname = display;
+      if (state.user) state.user = { ...state.user, displayName: display };
       closeModal();
+      renderAll();
       toast(t('toast.loginOk', { name: display }));
     } catch (e) {
       state.modal.busy = false; state.modal.error = authErrMsg(e); renderModal();
@@ -673,7 +740,8 @@ async function submitAuthForm(form) {
   try {
     state.modal.busy = true; renderModal();
     const cred = await signInWithEmailAndPassword(auth, email, password);
-    const nm = (cred && cred.user && (cred.user.displayName || (cred.user.email || '').split('@')[0])) || email.split('@')[0];
+    const sn = cred && cred.user ? getSavedNick(cred.user.uid) : '';
+    const nm = sn || (cred && cred.user && (cred.user.displayName || (cred.user.email || '').split('@')[0])) || email.split('@')[0];
     closeModal();
     toast(t('toast.loginOk', { name: nm }));
   } catch (e) {
@@ -681,13 +749,17 @@ async function submitAuthForm(form) {
   }
 }
 
+function getSavedNick(uid) {
+  try { return localStorage.getItem(LS_NICK_PREFIX + uid) || ''; } catch (e) { return ''; }
+}
+
 function handleAuth(u) {
   const wasReady = state.authReady;
   if (u) {
     state.user = { uid: u.uid, email: u.email || '', displayName: u.displayName || '', photoURL: u.photoURL || '' };
-    let savedNick = '';
-    try { savedNick = localStorage.getItem(LS_NICK_PREFIX + u.uid) || ''; } catch (e) { /* noop */ }
-    state.nickname = String(u.displayName || savedNick || (u.email ? u.email.split('@')[0] : 'Student')).slice(0, 40);
+    const savedNick = getSavedNick(u.uid);
+    // 저장된 닉네임(사용자가 직접 바꾼 값)을 가장 먼저 사용, 없으면 Firebase Auth 표시 이름
+    state.nickname = String(savedNick || u.displayName || (u.email ? u.email.split('@')[0] : 'Student')).slice(0, 40);
     state.isAdmin = ADMIN_EMAILS.includes(String(u.email || '').toLowerCase());
     if (state.modal && state.modal.type === 'auth') state.modal = null;
     if (state.isAdmin) seedRoomDocs();
@@ -695,7 +767,7 @@ function handleAuth(u) {
     state.user = null;
     state.isAdmin = false;
     state.nickname = '';
-    if (state.modal && state.modal.type === 'reminder') state.modal = null;
+    if (state.modal && (state.modal.type === 'reminder' || state.modal.type === 'nickname')) state.modal = null;
   }
   state.authReady = true;
   subscribeRoom(state.room);
@@ -1196,6 +1268,8 @@ function renderModal() {
   if (!state.modal) { root.innerHTML = ''; return; }
   if (state.modal.type === 'auth') {
     root.innerHTML = authModalHtml();
+  } else if (state.modal.type === 'nickname') {
+    root.innerHTML = nicknameModalHtml();
   } else if (state.modal.type === 'reminder') {
     root.innerHTML = reminderModalHtml();
     updateReminderPreview();
@@ -1239,6 +1313,7 @@ document.addEventListener('click', (e) => {
     const id = actEl.dataset.id;
     switch (act) {
       case 'open-auth': openAuth(actEl.dataset.mode || 'login'); return;
+      case 'open-nickname': openNickname(); return;
       case 'auth-switch': setAuthMode(actEl.dataset.mode || 'login'); return;
       case 'close-modal': closeModal(); return;
       case 'google': doGoogle(); return;
@@ -1269,6 +1344,9 @@ document.addEventListener('submit', (e) => {
   if (e.target && e.target.id === 'auth-form') {
     e.preventDefault();
     submitAuthForm(e.target);
+  } else if (e.target && e.target.id === 'nickname-form') {
+    e.preventDefault();
+    submitNicknameForm(e.target);
   }
 });
 

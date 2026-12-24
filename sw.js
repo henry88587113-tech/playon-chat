@@ -1,5 +1,5 @@
 /* PLAYON Chat service worker — network-first (수정 즉시 반영) + 오프라인 셸 */
-const CACHE = 'playon-chat-v1.0.0';
+const CACHE = 'playon-chat-v1.1.0';
 const ASSETS = [
   './',
   './index.html',

@@ -170,6 +170,13 @@ const ko = {
   'misc.ok': '확인',
   'misc.confirm': '확인',
   'misc.retry': '다시 시도',
+  'profile.editNickname': '닉네임 변경',
+  'nickname.title': '닉네임 변경',
+  'nickname.subtitle': '채팅방에 보이는 이름이에요. 바꾸면 이 기기와 계정에 바로 저장돼요.',
+  'nickname.save': '저장',
+  'nickname.saved': '닉네임을 {name}(으)로 바꿨어요.',
+  'nickname.errEmpty': '닉네임을 입력해 주세요.',
+  'nickname.footNote': '이메일·Google 로그인 모두에서 바꿀 수 있어요. (최대 30자)',
 };
 
 const en = {
@@ -312,6 +319,13 @@ const en = {
   'misc.ok': 'OK',
   'misc.confirm': 'Confirm',
   'misc.retry': 'Retry',
+  'profile.editNickname': 'Change nickname',
+  'nickname.title': 'Change nickname',
+  'nickname.subtitle': 'This is the name shown in chat. Your change is saved to this device and your account right away.',
+  'nickname.save': 'Save',
+  'nickname.saved': 'Nickname changed to {name}.',
+  'nickname.errEmpty': 'Please enter a nickname.',
+  'nickname.footNote': 'Works with both email and Google login. (Up to 30 characters)',
 };
 
 const ja = {
@@ -454,6 +468,13 @@ const ja = {
   'misc.ok': 'OK',
   'misc.confirm': '確認',
   'misc.retry': '再試行',
+  'profile.editNickname': 'ニックネーム変更',
+  'nickname.title': 'ニックネーム変更',
+  'nickname.subtitle': 'チャットに表示される名前です。変更するとこの端末とアカウントにすぐ保存されます。',
+  'nickname.save': '保存',
+  'nickname.saved': 'ニックネームを「{name}」に変更しました。',
+  'nickname.errEmpty': 'ニックネームを入力してください。',
+  'nickname.footNote': 'メール・Google ログインの両方で変更できます。（最大30文字）',
 };
 
 const zh = {
@@ -596,6 +617,13 @@ const zh = {
   'misc.ok': '确定',
   'misc.confirm': '确认',
   'misc.retry': '重试',
+  'profile.editNickname': '修改昵称',
+  'nickname.title': '修改昵称',
+  'nickname.subtitle': '这是聊天室里显示的名字。修改后会立即保存到本设备和你的账号。',
+  'nickname.save': '保存',
+  'nickname.saved': '昵称已改为 {name}。',
+  'nickname.errEmpty': '请输入昵称。',
+  'nickname.footNote': '邮箱和 Google 登录都可以修改。（最多30个字符）',
 };
 
 const vi = {
@@ -738,6 +766,13 @@ const vi = {
   'misc.ok': 'OK',
   'misc.confirm': 'Xác nhận',
   'misc.retry': 'Thử lại',
+  'profile.editNickname': 'Đổi biệt danh',
+  'nickname.title': 'Đổi biệt danh',
+  'nickname.subtitle': 'Đây là tên hiển thị trong phòng chat. Khi đổi, tên sẽ được lưu ngay vào thiết bị và tài khoản của bạn.',
+  'nickname.save': 'Lưu',
+  'nickname.saved': 'Đã đổi biệt danh thành {name}.',
+  'nickname.errEmpty': 'Vui lòng nhập biệt danh.',
+  'nickname.footNote': 'Dùng được cho cả đăng nhập email và Google. (Tối đa 30 ký tự)',
 };
 
 const id = {
@@ -880,6 +915,13 @@ const id = {
   'misc.ok': 'OK',
   'misc.confirm': 'Konfirmasi',
   'misc.retry': 'Coba lagi',
+  'profile.editNickname': 'Ubah nama panggilan',
+  'nickname.title': 'Ubah nama panggilan',
+  'nickname.subtitle': 'Ini nama yang tampil di ruang chat. Perubahan langsung tersimpan di perangkat ini dan akunmu.',
+  'nickname.save': 'Simpan',
+  'nickname.saved': 'Nama panggilan diubah menjadi {name}.',
+  'nickname.errEmpty': 'Silakan masukkan nama panggilan.',
+  'nickname.footNote': 'Berlaku untuk login email maupun Google. (Maks. 30 karakter)',
 };
 
 const es = {
@@ -1022,6 +1064,13 @@ const es = {
   'misc.ok': 'Aceptar',
   'misc.confirm': 'Confirmar',
   'misc.retry': 'Reintentar',
+  'profile.editNickname': 'Cambiar apodo',
+  'nickname.title': 'Cambiar apodo',
+  'nickname.subtitle': 'Este es el nombre que se muestra en el chat. Al cambiarlo se guarda al instante en este dispositivo y en tu cuenta.',
+  'nickname.save': 'Guardar',
+  'nickname.saved': 'Apodo cambiado a {name}.',
+  'nickname.errEmpty': 'Escribe un apodo.',
+  'nickname.footNote': 'Funciona con inicio de sesión por correo y con Google. (Máx. 30 caracteres)',
 };
 
 export const DICTS = { ko, en, ja, zh, vi, id, es };

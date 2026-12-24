@@ -24,4 +24,4 @@ export const KCF_FIRESTORE = {
   apiKey: 'AIzaSyClwPnSFcLPbn3-urvwyhShoa_hBb-QlRQ',
 };
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
